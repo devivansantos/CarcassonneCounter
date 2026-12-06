@@ -1,0 +1,1418 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Carcassonne Liga - Marcador y Clasificación Medieval</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800;900&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Cinzel', 'serif'],
+                    },
+                    colors: {
+                        parchment: {
+                            50: '#fbf6ea',
+                            100: '#f4ead2',
+                            200: '#e8d6b3',
+                            300: '#d7be8f',
+                            400: '#c2a26b',
+                            800: '#123a5e',
+                            900: '#0f2237',
+                        },
+                        wood: {
+                            700: '#1a5285',
+                            800: '#123a5e',
+                            900: '#0f2237',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #0f2237;
+            color: #dfe7ef;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            overflow-x: hidden;
+        }
+
+        /* Fondo: imagen aportada por el usuario */
+        .bg-medieval-map {
+            background-color: #0f2237;
+            background-image: url('fondo25.jpg');
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            background-attachment: fixed;
+        }
+
+        /* Superficie principal: el mapa se ve vivo, SIN velo */
+        .app-bg {
+            background-color: #0f2237;
+            background-image: url('fondo25.jpg');
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+        }
+
+        /* Velo pergamino SOLO sobre tarjetas y modales (70% de transparencia) */
+        .parchment-surface {
+            background:
+                radial-gradient(ellipse at 20% 10%, rgba(255, 250, 238, 0.3) 0%, rgba(255, 250, 238, 0) 55%),
+                radial-gradient(ellipse at 85% 90%, rgba(214, 188, 141, 0.22) 0%, rgba(214, 188, 141, 0) 60%),
+                linear-gradient(180deg, rgba(250, 242, 224, 0.52) 0%, rgba(240, 226, 196, 0.44) 100%);
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+            box-shadow: inset 0 0 34px rgba(120, 82, 38, 0.2), inset 0 0 4px rgba(120, 82, 38, 0.25);
+        }
+
+        /* Tarjeta pergamino translúcida: el mapa se intuye detrás (70% de transparencia) */
+        .parchment-card {
+            background:
+                radial-gradient(ellipse at 18% 8%, rgba(255, 250, 238, 0.26) 0%, rgba(255, 250, 238, 0) 55%),
+                radial-gradient(ellipse at 88% 92%, rgba(214, 188, 141, 0.18) 0%, rgba(214, 188, 141, 0) 60%),
+                linear-gradient(180deg, rgba(249, 240, 221, 0.46) 0%, rgba(238, 222, 190, 0.36) 100%);
+            backdrop-filter: blur(3px);
+            -webkit-backdrop-filter: blur(3px);
+            border: 1.5px solid rgba(186, 152, 96, 0.95);
+            box-shadow: 0 3px 8px rgba(4, 12, 22, 0.45), inset 0 0 22px rgba(120, 82, 38, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+        }
+
+        /* Cabecera azul noche con marco dorado */
+        .wood-header {
+            background: linear-gradient(180deg, #1a5285 0%, #123a5e 55%, #0f2237 100%);
+            border-bottom: 3px solid #d4af37;
+            box-shadow: 0 4px 12px rgba(4, 12, 22, 0.5), inset 0 1px 0 rgba(255, 224, 166, 0.25);
+        }
+
+        /* Botón principal azul medieval con marco dorado (unificado con la app) */
+        .btn-medieval-green {
+            background: linear-gradient(180deg, #2b547e 0%, #1e3f63 55%, #152d47 100%);
+            border: 2.5px solid #d4af37;
+            box-shadow: 0 4px 10px rgba(18, 36, 58, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+        }
+        .btn-medieval-green:hover {
+            background: linear-gradient(180deg, #326191 0%, #244b75 55%, #193654 100%);
+        }
+
+        /* Botón medieval azul real con marco dorado */
+        .btn-medieval-blue {
+            background: linear-gradient(180deg, #2b547e 0%, #1e3f63 55%, #152d47 100%);
+            border: 2.5px solid #d4af37;
+            box-shadow: 0 4px 10px rgba(18, 36, 58, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+        }
+        .btn-medieval-blue:hover {
+            background: linear-gradient(180deg, #326191 0%, #244b75 55%, #193654 100%);
+        }
+
+        /* Botón destacado azul medieval con borde dorado más claro (antes ámbar) */
+        .btn-medieval-gold {
+            background: linear-gradient(180deg, #326191 0%, #244b75 55%, #193654 100%);
+            border: 2.5px solid #f6dc8a;
+            box-shadow: 0 4px 10px rgba(18, 36, 58, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+        }
+        .btn-medieval-gold:hover {
+            background: linear-gradient(180deg, #3a6ea3 0%, #2a5784 55%, #1f3f61 100%);
+        }
+
+        /* Meeple 3D: silueta de la imagen original recoloreada con su propio sombreado */
+        .meeple-3d {
+            position: relative;
+            display: inline-block;
+            -webkit-mask: url('meeple3d.png') center / contain no-repeat;
+            mask: url('meeple3d.png') center / contain no-repeat;
+        }
+        .meeple-3d > .meeple-fill {
+            position: absolute;
+            inset: 0;
+            background-color: var(--mc, #8a231f);
+        }
+        .meeple-3d > .meeple-shade {
+            position: absolute;
+            inset: 0;
+            background: url('meeple3d.png') center / contain no-repeat;
+            filter: grayscale(1) contrast(1.2) brightness(1.06);
+            mix-blend-mode: soft-light;
+        }
+
+        .screen-enter {
+            animation: fadeSlideIn 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        @keyframes fadeSlideIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .btn-press:active {
+            transform: scale(0.97);
+        }
+
+        ::-webkit-scrollbar {
+            width: 5px;
+            height: 5px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #3f6793;
+            border-radius: 9999px;
+        }
+    </style>
+</head>
+<body class="bg-medieval-map min-h-screen flex flex-col justify-between">
+
+    <!-- CONTENEDOR PRINCIPAL ESTILO TABLERO MEDIEVAL -->
+    <div id="app-container" class="w-full max-w-lg mx-auto min-h-screen flex flex-col app-bg relative">
+
+        <!-- =====================================================================
+             PANTALLA 1: MIS LIGAS (SIEMPRE PANTALLA INICIAL)
+             ===================================================================== -->
+        <section id="screen-leagues" class="flex-1 flex flex-col screen-enter">
+            <header class="px-4 pt-1.5 pb-2 relative overflow-hidden">
+                <div class="flex flex-col items-center justify-center relative z-10 gap-2.5">
+                    <!-- Logo oficial de Carcassonne a todo el ancho de la página -->
+                    <div class="w-full flex items-center justify-center select-none">
+                        <img id="carcassonne-brand-logo"
+                             src="carcassonne_logo.png"
+                             alt="Carcassonne"
+                             class="w-full object-contain drop-shadow-[0_3px_6px_rgba(0,0,0,0.65)]"
+                             onerror="this.onerror=null; this.src='https://placehold.co/440x120/224c78/f4be24?text=CARCASSONNE';">
+                    </div>
+                </div>
+            </header>
+
+            <!-- Listado de ligas en juego -->
+            <main class="flex-1 p-4 sm:p-5 overflow-y-auto space-y-3.5">
+                <div class="flex items-center justify-between px-1">
+                    <h2 class="font-display text-sm font-bold uppercase tracking-wider text-amber-200 drop-shadow-[0_1px_3px_rgba(4,12,22,0.9)]">Ligas en juego</h2>
+                    <span></span>
+                </div>
+
+                <div id="leagues-list" class="space-y-3 pb-24">
+                    <!-- Se rellena por JS -->
+                </div>
+            </main>
+
+            <!-- Botón Inferior: + Nueva Liga -->
+            <div class="sticky bottom-0 p-4 bg-gradient-to-t from-wood-900 via-wood-900/90 to-transparent pt-6">
+                <button onclick="openNewLeagueModal()" class="btn-press btn-medieval-green w-full py-3.5 px-6 text-amber-100 font-display font-bold text-lg tracking-wide rounded-2xl flex items-center justify-center gap-2.5 transition-all">
+                    <svg class="w-6 h-6 text-amber-300" fill="none" stroke="currentColor" stroke-width="2.8" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/>
+                    </svg>
+                    <span>Nueva Liga</span>
+                </button>
+            </div>
+        </section>
+
+
+        <!-- =====================================================================
+             PANTALLA 2: RANKING DE LA LIGA (ESTÉTICA MEDIEVAL + CORONA/ESCUDO)
+             ===================================================================== -->
+        <section id="screen-ranking" class="hidden flex-1 flex flex-col screen-enter">
+            <header class="wood-header text-amber-100 px-4 pt-4 pb-4">
+                <div class="flex items-center justify-between gap-2 mb-2.5">
+                    <button onclick="navigateTo('leagues')" class="btn-press inline-flex items-center gap-1.5 text-xs font-bold text-amber-100 bg-wood-900/75 hover:bg-wood-900 border border-amber-400/40 px-3 py-2 rounded-xl transition">
+                        <svg class="w-4 h-4 text-amber-300" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5"/>
+                        </svg>
+                        <span>Mis Ligas</span>
+                    </button>
+
+                    <button onclick="openHistoryModal()" class="btn-press inline-flex items-center gap-1.5 text-xs font-bold text-amber-100 bg-wood-900/75 hover:bg-wood-900 border border-amber-400/40 px-3 py-2 rounded-xl transition">
+                        <svg class="w-4 h-4 text-amber-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z"/>
+                        </svg>
+                        <span>Historial (<span id="ranking-history-count">0</span>)</span>
+                    </button>
+                </div>
+
+                <div class="text-center">
+                    <h1 id="ranking-league-title" class="font-display text-xl sm:text-2xl font-extrabold text-amber-200 tracking-wide truncate drop-shadow">
+                        Nombre de la Liga
+                    </h1>
+                </div>
+            </header>
+
+            <!-- Tabla / Filas de Clasificación -->
+            <main class="flex-1 p-4 sm:p-5 overflow-y-auto space-y-2.5 pb-28">
+                <!-- Cabecera de columnas con ICONO CORONA (Victorias) e ICONO ESCUDO (Puntos) -->
+                <div class="flex items-center justify-between px-3 pb-1 border-b border-amber-300/40">
+                    <span class="font-display text-sm font-extrabold uppercase tracking-wider text-amber-200 drop-shadow-[0_1px_3px_rgba(4,12,22,0.9)]">Clasificación</span>
+                    <div class="flex items-center gap-3">
+                        <!-- Columna Victorias: corona del usuario -->
+                        <div class="w-14 flex flex-col items-center justify-center" title="Partidas Ganadas">
+                            <img src="corona3.png"
+                                 alt="Partidas Ganadas"
+                                 class="w-7 h-7 object-contain drop-shadow-[0_2px_3px_rgba(4,12,22,0.7)]"
+                                 onerror="this.onerror=null; this.outerHTML='<svg class=&quot;w-7 h-7 drop-shadow-xs&quot; viewBox=&quot;0 0 64 64&quot;><defs><linearGradient id=&quot;crownGold&quot; x1=&quot;0%&quot; y1=&quot;0%&quot; x2=&quot;0%&quot; y2=&quot;100%&quot;><stop offset=&quot;0%&quot; stop-color=&quot;#fde047&quot;/><stop offset=&quot;50%&quot; stop-color=&quot;#eab308&quot;/><stop offset=&quot;100%&quot; stop-color=&quot;#a16207&quot;/></linearGradient></defs><path d=&quot;M8 46 L12 20 L25 32 L32 14 L39 32 L52 20 L56 46 Z&quot; fill=&quot;url(#crownGold)&quot; stroke=&quot;#5c3a08&quot; stroke-width=&quot;2.5&quot; stroke-linejoin=&quot;round&quot;/><rect x=&quot;10&quot; y=&quot;46&quot; width=&quot;44&quot; height=&quot;7&quot; rx=&quot;2.5&quot; fill=&quot;url(#crownGold)&quot; stroke=&quot;#5c3a08&quot; stroke-width=&quot;2.5&quot;/></svg>';">
+                        </div>
+
+                        <!-- Columna Puntos Totales: icono del usuario (escudo dorado/azul) -->
+                        <div class="w-16 flex flex-col items-center justify-center" title="Puntos Totales">
+                            <img src="puntos3.png"
+                                 alt="Puntos Totales"
+                                 class="w-7 h-7 object-contain drop-shadow-[0_2px_3px_rgba(4,12,22,0.7)]"
+                                 onerror="this.onerror=null; this.outerHTML='<svg class=&quot;w-7 h-7 drop-shadow-xs&quot; viewBox=&quot;0 0 64 64&quot;><path d=&quot;M32 5 L54 15 L52 43 L32 59 L12 43 L10 15 Z&quot; fill=&quot;#c7953e&quot; stroke=&quot;#4e3310&quot; stroke-width=&quot;2.5&quot; stroke-linejoin=&quot;round&quot;/><path d=&quot;M32 11 L48 19 L46 40 L32 52 L18 40 L16 19 Z&quot; fill=&quot;#1e496d&quot;/><circle cx=&quot;32&quot; cy=&quot;31&quot; r=&quot;5&quot; fill=&quot;#fde68a&quot; opacity=&quot;0.9&quot;/></svg>';">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Lista ordenada de jugadores con escudos hexagonales numerados -->
+                <div id="ranking-players-list" class="space-y-2.5">
+                    <!-- Se rellena por JS -->
+                </div>
+            </main>
+
+            <!-- Botón Principal Inferior: Empezar Partida -->
+            <div class="sticky bottom-0 p-4 bg-gradient-to-t from-wood-900 via-wood-900/90 to-transparent pt-6">
+                <button onclick="startNewMatch()" class="btn-press btn-medieval-green w-full py-4 px-6 text-amber-100 font-display font-extrabold text-lg tracking-wider uppercase rounded-2xl flex items-center justify-center gap-2.5 transition-all">
+                    <svg class="w-6 h-6 text-amber-300" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M8 5v14l11-7z"/>
+                    </svg>
+                    <span>Empezar Partida</span>
+                </button>
+            </div>
+        </section>
+
+
+        <!-- =====================================================================
+             PANTALLA 3: MARCADOR DE PARTIDA EN CURSO
+             ===================================================================== -->
+        <section id="screen-match" class="hidden flex-1 flex flex-col screen-enter">
+            <header class="wood-header text-amber-100 px-4 pt-4 pb-4">
+                <div class="flex items-center justify-between gap-2">
+                    <button onclick="attemptCancelMatch()" class="btn-press inline-flex items-center gap-1.5 text-xs font-bold text-rose-200 bg-rose-950/60 hover:bg-rose-900/80 border border-rose-400/40 px-3 py-2 rounded-xl transition">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                        </svg>
+                        <span>Cancelar</span>
+                    </button>
+
+                    <div class="text-right">
+                        <span class="text-[10px] font-bold uppercase tracking-widest text-emerald-300 flex items-center justify-end gap-1.5">
+                            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                            En juego
+                        </span>
+                        <h1 id="match-league-title" class="font-display text-base sm:text-lg font-bold text-amber-200 truncate max-w-[210px]">Liga</h1>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Tarjetas de jugadores para sumar puntos -->
+            <main class="flex-1 p-4 sm:p-5 overflow-y-auto space-y-3 pb-28">
+                <p class="text-xs font-semibold text-amber-200/90 text-center drop-shadow-[0_1px_3px_rgba(4,12,22,0.9)]">
+                    Toca un jugador para sumar o restar puntos
+                </p>
+
+                <div id="match-players-list" class="grid grid-cols-1 gap-3">
+                    <!-- Se rellena por JS -->
+                </div>
+            </main>
+
+            <!-- Botón Inferior: Guardar Partida -->
+            <div class="sticky bottom-0 p-4 bg-gradient-to-t from-wood-900 via-wood-900/90 to-transparent pt-6">
+                <button onclick="openSaveMatchModal()" class="btn-press btn-medieval-gold w-full py-4 px-6 text-white font-display font-extrabold text-lg tracking-wider uppercase rounded-2xl flex items-center justify-center gap-2 transition-all">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.8" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5"/>
+                    </svg>
+                    <span>Guardar Partida</span>
+                </button>
+            </div>
+        </section>
+
+    </div>
+
+
+    <!-- =========================================================================
+         MODAL 1: CREAR NUEVA LIGA (CON SELECTOR DE 6 COLORES BIG BOX)
+         ========================================================================= -->
+    <div id="modal-new-league" class="hidden fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="parchment-surface w-full max-w-md rounded-t-3xl sm:rounded-3xl shadow-2xl border-2 border-wood-800 overflow-hidden max-h-[92vh] flex flex-col screen-enter">
+            <div class="wood-header text-amber-100 px-5 py-4 flex items-center justify-between">
+                <h3 class="font-display text-lg font-bold text-amber-200">Nueva Liga</h3>
+                <button onclick="closeModal('modal-new-league')" class="p-1.5 rounded-lg bg-wood-900/70 hover:bg-wood-900 border border-amber-400/30 text-amber-200">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+
+            <form id="form-new-league" onsubmit="handleCreateLeague(event)" class="p-5 overflow-y-auto space-y-4">
+                <!-- Nombre de la liga -->
+                <div>
+                    <label for="input-league-name" class="block font-display text-xs font-bold uppercase tracking-wider text-wood-800 mb-1.5">
+                        Nombre de la Liga
+                    </label>
+                    <input type="text" id="input-league-name" required maxlength="32" placeholder="Ej. Liga de los Viernes"
+                        class="w-full px-4 py-3 rounded-xl bg-white/95 border-2 border-parchment-400 text-wood-900 font-bold focus:outline-none focus:border-wood-700">
+                </div>
+
+                <!-- Número de jugadores -->
+                <div>
+                    <label class="block font-display text-xs font-bold uppercase tracking-wider text-wood-800 mb-1.5">
+                        Número de Jugadores
+                    </label>
+                    <div class="grid grid-cols-5 gap-2" id="player-count-selector">
+                        <button type="button" onclick="setNewLeaguePlayerCount(2)" data-count="2" class="count-btn py-2.5 rounded-xl font-bold text-sm border border-parchment-400 bg-white text-wood-800">2</button>
+                        <button type="button" onclick="setNewLeaguePlayerCount(3)" data-count="3" class="count-btn py-2.5 rounded-xl font-bold text-sm border border-parchment-400 bg-white text-wood-800">3</button>
+                        <button type="button" onclick="setNewLeaguePlayerCount(4)" data-count="4" class="count-btn py-2.5 rounded-xl font-bold text-sm border-2 border-wood-800 bg-amber-100 text-wood-900">4</button>
+                        <button type="button" onclick="setNewLeaguePlayerCount(5)" data-count="5" class="count-btn py-2.5 rounded-xl font-bold text-sm border border-parchment-400 bg-white text-wood-800">5</button>
+                        <button type="button" onclick="setNewLeaguePlayerCount(6)" data-count="6" class="count-btn py-2.5 rounded-xl font-bold text-sm border border-parchment-400 bg-white text-wood-800">6</button>
+                    </div>
+                </div>
+
+                <!-- Jugadores: Nombre + Selector de color Meeple Big Box -->
+                <div>
+                    <div class="flex items-center justify-between mb-2">
+                        <label class="block font-display text-xs font-bold uppercase tracking-wider text-wood-800">
+                            Jugadores y Color de Meeple
+                        </label>
+                        <span class="text-[11px] font-medium text-wood-700">Big Box (6 colores)</span>
+                    </div>
+                    <div id="new-league-players-inputs" class="space-y-3">
+                        <!-- Se genera dinámicamente -->
+                    </div>
+                </div>
+
+                <div class="pt-2 flex gap-3">
+                    <button type="button" onclick="closeModal('modal-new-league')" class="flex-1 py-3.5 px-4 rounded-xl font-bold text-wood-900 bg-parchment-300 hover:bg-parchment-400/70 border border-parchment-400 transition">
+                        Cancelar
+                    </button>
+                    <button type="submit" class="btn-press btn-medieval-green flex-2 w-2/3 py-3.5 px-4 rounded-xl font-display font-bold text-amber-100 tracking-wide transition">
+                        Guardar Liga
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+
+    <!-- =========================================================================
+         MODAL 2: TECLADO NUMÉRICO (KEYPAD) PARA SUMAR/RESTAR PUNTOS
+         ========================================================================= -->
+    <div id="modal-keypad" class="hidden fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="parchment-surface w-full max-w-md rounded-t-3xl sm:rounded-3xl shadow-2xl border-2 border-wood-800 overflow-hidden screen-enter">
+            <div id="keypad-header" class="px-5 py-4 text-white flex items-center justify-between border-b-2 border-amber-400/50 bg-wood-800">
+                <div class="flex items-center gap-3">
+                    <div id="keypad-meeple-badge" class="w-10 h-10 rounded-xl bg-black/25 border border-white/30 flex items-center justify-center">
+                        <!-- SVG Meeple -->
+                    </div>
+                    <div>
+                        <h3 id="keypad-player-name" class="font-bold text-lg leading-tight drop-shadow-xs">Jugador</h3>
+                        <p class="text-xs text-white/90">Puntos actuales: <strong id="keypad-current-score" class="text-white">0</strong></p>
+                    </div>
+                </div>
+                <button onclick="closeModal('modal-keypad')" class="p-2 rounded-xl bg-black/25 hover:bg-black/40 text-white">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+
+            <div class="p-4 sm:p-5 space-y-4">
+                <!-- Display + Selector Sumar/Restar -->
+                <div class="bg-white/95 border-2 border-parchment-400 rounded-2xl p-3 flex items-center justify-between shadow-inner">
+                    <button type="button" id="keypad-sign-btn" onclick="toggleKeypadSign()" class="btn-press px-3.5 py-2.5 rounded-xl font-extrabold text-sm bg-emerald-100 text-emerald-900 border border-emerald-400 flex items-center gap-1 transition">
+                        <span id="keypad-sign-icon" class="text-lg leading-none">+</span>
+                        <span id="keypad-sign-label">Sumar</span>
+                    </button>
+
+                    <div class="text-right pr-2">
+                        <span id="keypad-display-sign" class="text-3xl font-extrabold text-emerald-700 mr-0.5">+</span>
+                        <span id="keypad-display-value" class="text-4xl font-extrabold text-wood-900 tracking-tight">0</span>
+                    </div>
+                </div>
+
+                <!-- Atajos rápidos de Carcassonne -->
+                <div class="grid grid-cols-4 gap-2">
+                    <button type="button" onclick="quickAddKeypad(2)" class="btn-press py-1.5 rounded-lg bg-parchment-200 hover:bg-parchment-300 border border-parchment-400 text-wood-900 font-bold text-xs">+2</button>
+                    <button type="button" onclick="quickAddKeypad(4)" class="btn-press py-1.5 rounded-lg bg-parchment-200 hover:bg-parchment-300 border border-parchment-400 text-wood-900 font-bold text-xs">+4</button>
+                    <button type="button" onclick="quickAddKeypad(9)" class="btn-press py-1.5 rounded-lg bg-parchment-200 hover:bg-parchment-300 border border-parchment-400 text-wood-900 font-bold text-xs">+9 Monast.</button>
+                    <button type="button" onclick="quickAddKeypad(10)" class="btn-press py-1.5 rounded-lg bg-parchment-200 hover:bg-parchment-300 border border-parchment-400 text-wood-900 font-bold text-xs">+10</button>
+                </div>
+
+                <!-- Teclado Numérico 0-9 + Borrar -->
+                <div class="grid grid-cols-3 gap-2.5">
+                    <button type="button" onclick="pressKeypadDigit('1')" class="btn-press h-14 rounded-2xl parchment-card text-2xl font-extrabold text-wood-900">1</button>
+                    <button type="button" onclick="pressKeypadDigit('2')" class="btn-press h-14 rounded-2xl parchment-card text-2xl font-extrabold text-wood-900">2</button>
+                    <button type="button" onclick="pressKeypadDigit('3')" class="btn-press h-14 rounded-2xl parchment-card text-2xl font-extrabold text-wood-900">3</button>
+
+                    <button type="button" onclick="pressKeypadDigit('4')" class="btn-press h-14 rounded-2xl parchment-card text-2xl font-extrabold text-wood-900">4</button>
+                    <button type="button" onclick="pressKeypadDigit('5')" class="btn-press h-14 rounded-2xl parchment-card text-2xl font-extrabold text-wood-900">5</button>
+                    <button type="button" onclick="pressKeypadDigit('6')" class="btn-press h-14 rounded-2xl parchment-card text-2xl font-extrabold text-wood-900">6</button>
+
+                    <button type="button" onclick="pressKeypadDigit('7')" class="btn-press h-14 rounded-2xl parchment-card text-2xl font-extrabold text-wood-900">7</button>
+                    <button type="button" onclick="pressKeypadDigit('8')" class="btn-press h-14 rounded-2xl parchment-card text-2xl font-extrabold text-wood-900">8</button>
+                    <button type="button" onclick="pressKeypadDigit('9')" class="btn-press h-14 rounded-2xl parchment-card text-2xl font-extrabold text-wood-900">9</button>
+
+                    <button type="button" onclick="clearKeypadAll()" class="btn-press h-14 rounded-2xl bg-rose-100 hover:bg-rose-200 border border-rose-300 text-base font-extrabold text-rose-800">
+                        Borrar
+                    </button>
+                    <button type="button" onclick="pressKeypadDigit('0')" class="btn-press h-14 rounded-2xl parchment-card text-2xl font-extrabold text-wood-900">0</button>
+                    <button type="button" onclick="backspaceKeypad()" class="btn-press h-14 rounded-2xl bg-parchment-300 hover:bg-parchment-400/70 border border-parchment-400 flex items-center justify-center text-wood-900" aria-label="Retroceso">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9.75L14.25 12m0 0l2.25 2.25M14.25 12l2.25-2.25M14.25 12L12 14.25m-2.58 4.92l-6.375-6.375a1.125 1.125 0 010-1.59L9.42 4.83c.211-.211.498-.33.796-.33H19.5a2.25 2.25 0 012.25 2.25v10.5a2.25 2.25 0 01-2.25 2.25h-9.284c-.298 0-.585-.119-.796-.33z"/>
+                        </svg>
+                    </button>
+                </div>
+
+                <!-- Botón Confirmar -->
+                <button type="button" onclick="confirmKeypadPoints()" class="btn-press btn-medieval-blue w-full py-4 rounded-2xl text-amber-100 font-display font-bold text-lg tracking-wide flex items-center justify-center gap-2">
+                    <svg class="w-6 h-6 text-amber-300" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5"/>
+                    </svg>
+                    <span>Confirmar Puntos</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- =========================================================================
+         MODAL 3: CONFIRMACIÓN DE GUARDAR PARTIDA
+         ========================================================================= -->
+    <div id="modal-save-match" class="hidden fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="parchment-surface w-full max-w-md rounded-3xl shadow-2xl border-2 border-wood-800 overflow-hidden screen-enter">
+            <div class="wood-header text-amber-100 px-5 py-4 flex items-center gap-2.5">
+                <svg class="w-6 h-6 text-amber-300" fill="currentColor" viewBox="0 0 24 24">
+                    <path d="M5 16L3 5l5.5 5L12 4l3.5 6L21 5l-2 11H5zm14 3c0 .6-.4 1-1 1H6c-.6 0-1-.4-1-1v-1h14v1z"/>
+                </svg>
+                <h3 class="font-display text-lg font-bold text-amber-200">Guardar Resultado</h3>
+            </div>
+
+            <div class="p-5 space-y-4">
+                <p class="text-sm font-medium text-wood-800">
+                    ¿Confirmas el resultado final de la partida para actualizar la clasificación?
+                </p>
+
+                <div id="save-match-summary" class="bg-white/95 rounded-2xl border-2 border-parchment-400 divide-y divide-parchment-300 overflow-hidden">
+                    <!-- Se rellena por JS -->
+                </div>
+
+                <div class="flex gap-3 pt-2">
+                    <button type="button" onclick="closeModal('modal-save-match')" class="flex-1 py-3.5 px-4 rounded-xl font-bold text-wood-900 bg-parchment-300 hover:bg-parchment-400/70 border border-parchment-400 transition">
+                        Seguir jugando
+                    </button>
+                    <button type="button" onclick="confirmAndSaveMatch()" class="btn-press btn-medieval-green flex-1 py-3.5 px-4 rounded-xl font-display font-bold text-amber-100 transition">
+                        Confirmar
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- =========================================================================
+         MODAL 4: HISTORIAL DE PARTIDAS DE LA LIGA
+         ========================================================================= -->
+    <div id="modal-history" class="hidden fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="parchment-surface w-full max-w-md rounded-t-3xl sm:rounded-3xl shadow-2xl border-2 border-wood-800 overflow-hidden max-h-[85vh] flex flex-col screen-enter">
+            <div class="wood-header text-amber-100 px-5 py-4 flex items-center justify-between">
+                <div>
+                    <h3 class="font-display text-lg font-bold text-amber-200">Historial de Partidas</h3>
+                    <p id="history-modal-subtitle" class="text-xs text-amber-300/80">Liga</p>
+                </div>
+                <button onclick="closeModal('modal-history')" class="p-1.5 rounded-lg bg-wood-900/70 hover:bg-wood-900 border border-amber-400/30 text-amber-200">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+
+            <div id="history-list-container" class="p-4 sm:p-5 overflow-y-auto space-y-3 flex-1">
+                <!-- Se rellena por JS -->
+            </div>
+        </div>
+    </div>
+
+
+    <!-- =========================================================================
+         MODAL 5: DIÁLOGO GENÉRICO DE CONFIRMACIÓN
+         ========================================================================= -->
+    <div id="modal-confirm-dialog" class="hidden fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="parchment-surface w-full max-w-sm rounded-3xl shadow-2xl border-2 border-wood-800 p-5 space-y-4 screen-enter">
+            <h3 id="confirm-dialog-title" class="font-display text-lg font-bold text-wood-900">¿Estás seguro?</h3>
+            <p id="confirm-dialog-message" class="text-sm font-medium text-wood-800 leading-relaxed">Mensaje de confirmación.</p>
+            <div class="flex gap-3 pt-1">
+                <button type="button" onclick="closeModal('modal-confirm-dialog')" class="flex-1 py-3 px-4 rounded-xl font-bold text-wood-900 bg-parchment-300 hover:bg-parchment-400/70 border border-parchment-400 transition">
+                    Volver
+                </button>
+                <button type="button" id="confirm-dialog-action-btn" class="btn-press flex-1 py-3 px-4 rounded-xl font-bold text-white bg-rose-700 hover:bg-rose-800 border border-rose-900 shadow-md transition">
+                    Confirmar
+                </button>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- =========================================================================
+         TOAST DE NOTIFICACIÓN RÁPIDA
+         ========================================================================= -->
+    <div id="toast-notification" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 transform -translate-y-2">
+        <div class="bg-wood-900 text-amber-100 px-4 py-2.5 rounded-full shadow-xl border border-amber-400/50 text-sm font-bold flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+            <span id="toast-text">Guardado</span>
+        </div>
+    </div>
+
+
+    <!-- =========================================================================
+         LÓGICA DE LA APLICACIÓN
+         ========================================================================= -->
+    <script>
+        /**
+         * Los 6 colores oficiales de Meeples de Carcassonne Big Box
+         * Ordenados: Rojo, Azul, Verde, Amarillo, Negro, Rosa
+         */
+        const MEEPLE_COLORS = [
+            { id: 'red',    name: 'Rojo',     hex: '#dc2626', stroke: '#7f1d1d', bgLight: '#fee2e2', textDark: '#7f1d1d', border: '#f87171' },
+            { id: 'blue',   name: 'Azul',     hex: '#2563eb', stroke: '#1e3a8a', bgLight: '#dbeafe', textDark: '#1e3a8a', border: '#60a5fa' },
+            { id: 'green',  name: 'Verde',    hex: '#16a34a', stroke: '#14532d', bgLight: '#dcfce7', textDark: '#14532d', border: '#4ade80' },
+            { id: 'yellow', name: 'Amarillo', hex: '#eab308', stroke: '#713f12', bgLight: '#fef9c3', textDark: '#713f12', border: '#facc15' },
+            { id: 'black',  name: 'Negro',    hex: '#1f2937', stroke: '#030712', bgLight: '#e5e7eb', textDark: '#111827', border: '#9ca3af' },
+            { id: 'pink',   name: 'Rosa',     hex: '#ec4899', stroke: '#831843', bgLight: '#fce7f3', textDark: '#831843', border: '#f472b6' }
+        ];
+
+        const STORAGE_KEY = 'carcassonne_liga_medieval_v3';
+
+        let appState = {
+            leagues: [],
+            activeLeagueId: null,
+            currentMatchScores: {},
+            keypad: {
+                playerId: null,
+                rawDigits: '',
+                isNegative: false
+            },
+            newLeagueDraft: {
+                playerCount: 4,
+                players: [
+                    { name: '', colorIndex: 0 }, // Rojo
+                    { name: '', colorIndex: 1 }, // Azul
+                    { name: '', colorIndex: 2 }, // Verde
+                    { name: '', colorIndex: 3 }, // Amarillo
+                    { name: '', colorIndex: 4 }, // Negro
+                    { name: '', colorIndex: 5 }  // Rosa
+                ]
+            }
+        };
+
+        /**
+         * SVG de Meeple con contorno sutil para máxima nitidez sobre pergamino
+         */
+        function getMeepleSVG(colorHex, sizeClass = 'w-6 h-6', strokeColor = '#2d1e10', isChampion = false) {
+            const laurel = isChampion ? `<img src="laurel.png" alt="" class="absolute inset-0 w-full h-full object-contain pointer-events-none" draggable="false">` : '';
+            return `
+                <span class="meeple-3d ${sizeClass} drop-shadow-[0_1px_2px_rgba(4,12,22,0.45)]" style="--mc: ${colorHex}">
+                    <span class="meeple-fill"></span>
+                    <span class="meeple-shade"></span>
+                    ${laurel}
+                </span>
+            `;
+        }
+
+        /**
+         * Escudo hexagonal azul con borde dorado y número blanco en relieve
+         */
+        function getShieldBadgeSVG(rankNumber) {
+            return `
+                <div class="relative w-10 h-11 flex items-center justify-center shrink-0 select-none">
+                    <svg class="w-full h-full drop-shadow" viewBox="0 0 64 72">
+                        <path d="M32 3 L59 16 L57 49 L32 69 L7 49 L5 16 Z" fill="#c5943c" stroke="#5c3d12" stroke-width="2.5" stroke-linejoin="round"/>
+                        <path d="M32 9 L52 19 L50 46 L32 62 L14 46 L12 19 Z" fill="#234d70"/>
+                        <path d="M32 9 L52 19 L50 46 L32 62 Z" fill="#1a3b57"/>
+                    </svg>
+                    <span class="absolute inset-0 flex items-center justify-center font-sans font-black text-white text-lg pb-0.5" style="text-shadow: 0 2px 2px rgba(10, 24, 38, 0.85); font-variant-numeric: tabular-nums;">
+                        ${rankNumber}
+                    </span>
+                </div>
+            `;
+        }
+
+        /**
+         * Inicialización: Siempre arranca en la pantalla principal 'Mis Ligas'
+         */
+        function initApp() {
+            const savedData = localStorage.getItem(STORAGE_KEY);
+            if (savedData) {
+                try {
+                    const parsed = JSON.parse(savedData);
+                    if (Array.isArray(parsed)) {
+                        appState.leagues = parsed;
+                    }
+                } catch (e) {
+                    console.error('Error al leer localStorage:', e);
+                    appState.leagues = [];
+                }
+            } else {
+                seedSampleLeague();
+            }
+
+            renderLeaguesScreen();
+            navigateTo('leagues');
+        }
+
+        function seedSampleLeague() {
+            const sampleLeague = {
+                id: 'league_sample_1',
+                name: 'Liga Clásica',
+                createdAt: new Date().toISOString(),
+                players: [
+                    { id: 'p1', name: 'Hugo',  colorIndex: 0, wins: 2, played: 3, totalPoints: 245 },
+                    { id: 'p2', name: 'Sara',  colorIndex: 1, wins: 1, played: 3, totalPoints: 218 },
+                    { id: 'p3', name: 'Mateo', colorIndex: 2, wins: 0, played: 3, totalPoints: 194 },
+                    { id: 'p4', name: 'Elena', colorIndex: 3, wins: 0, played: 3, totalPoints: 180 }
+                ],
+                history: [
+                    {
+                        id: 'm_sample_1',
+                        date: new Date().toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric' }),
+                        scores: [
+                            { playerId: 'p1', name: 'Hugo', points: 92, isWinner: true },
+                            { playerId: 'p2', name: 'Sara', points: 78, isWinner: false },
+                            { playerId: 'p3', name: 'Mateo', points: 71, isWinner: false },
+                            { playerId: 'p4', name: 'Elena', points: 65, isWinner: false }
+                        ]
+                    }
+                ]
+            };
+
+            appState.leagues = [sampleLeague];
+            saveToLocalStorage();
+        }
+
+        function saveToLocalStorage() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appState.leagues));
+            } catch (e) {
+                console.error('Error al guardar en localStorage:', e);
+            }
+        }
+
+        function navigateTo(screenName) {
+            const screens = ['leagues', 'ranking', 'match'];
+            if (screenName === 'leagues') {
+                renderLeaguesScreen();
+            }
+            screens.forEach(s => {
+                const el = document.getElementById(`screen-${s}`);
+                if (s === screenName) {
+                    el.classList.remove('hidden');
+                    el.classList.remove('screen-enter');
+                    void el.offsetWidth;
+                    el.classList.add('screen-enter');
+                } else {
+                    el.classList.add('hidden');
+                }
+            });
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function getSortedPlayers(league) {
+            return league.players
+                .map((player, originalIndex) => ({ ...player, originalIndex }))
+                .sort((a, b) => {
+                    if (b.wins !== a.wins) return b.wins - a.wins;
+                    if (b.totalPoints !== a.totalPoints) return b.totalPoints - a.totalPoints;
+                    return a.originalIndex - b.originalIndex;
+                });
+        }
+
+        /* =========================================================================
+           PANTALLA 1: MIS LIGAS
+           ========================================================================= */
+        function renderLeaguesScreen() {
+            const listContainer = document.getElementById('leagues-list');
+            const count = appState.leagues.length;
+
+            if (count === 0) {
+                listContainer.innerHTML = `
+                    <div class="parchment-card rounded-3xl p-8 text-center space-y-3 mt-4">
+                        <div class="w-14 h-14 mx-auto rounded-2xl bg-amber-100 border border-amber-400 flex items-center justify-center">
+                            ${getMeepleSVG('#2563eb', 'w-9 h-9')}
+                        </div>
+                        <h3 class="font-display font-bold text-lg text-wood-900">Aún no tienes ligas</h3>
+                        <p class="text-sm text-wood-800/80">
+                            Pulsa en <strong>Nueva Liga</strong> para crear una y elegir los colores de meeple de cada jugador.
+                        </p>
+                    </div>
+                `;
+                return;
+            }
+
+            listContainer.innerHTML = appState.leagues.map(league => {
+                const totalMatches = league.history ? league.history.length : 0;
+                const sorted = getSortedPlayers(league);
+                const hasPlayed = totalMatches > 0 && (sorted[0].wins > 0 || sorted[0].totalPoints > 0);
+                const leader = sorted[0];
+
+                const nPlayers = league.players.length;
+                const namesRowClass = nPlayers === 4
+                    ? 'grid grid-cols-2 gap-1.5 mt-2 w-[90%]'
+                    : (nPlayers === 2
+                        ? 'grid grid-cols-2 gap-1.5 mt-2 w-[90%]'
+                        : (nPlayers === 3 || nPlayers === 5 || nPlayers === 6
+                            ? 'grid grid-cols-3 gap-1.5 mt-2 w-[90%]'
+                            : 'flex flex-wrap gap-1.5 mt-2 w-[90%]'));
+
+                const meeplesRow = league.players.map(p => {
+                    const color = MEEPLE_COLORS[p.colorIndex % MEEPLE_COLORS.length];
+                    return `
+                        <span class="inline-flex items-center gap-1 w-24 shrink-0 text-xs font-bold text-wood-900 bg-white/70 border border-parchment-300 px-2 py-0.5 rounded-lg">
+                            <span class="shrink-0">${getMeepleSVG(color.hex, 'w-4 h-4', color.stroke)}</span>
+                            <span class="truncate">${escapeHTML(p.name)}</span>
+                        </span>
+                    `;
+                }).join('');
+
+                return `
+                    <div onclick="openLeague('${league.id}')" class="btn-press cursor-pointer parchment-card hover:brightness-[0.98] rounded-2xl p-4 transition-all relative">
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="flex-1 min-w-0">
+                                <h3 class="font-display font-extrabold text-lg text-wood-900 truncate">
+                                    ${escapeHTML(league.name)}
+                                </h3>
+                                <div class="${namesRowClass}">
+                                    ${meeplesRow}
+                                </div>
+                            </div>
+
+                            <button type="button" onclick="event.stopPropagation(); confirmDeleteLeague('${league.id}')"
+                                class="p-2 rounded-xl text-wood-700/50 hover:text-rose-700 hover:bg-rose-100/70 transition shrink-0"
+                                title="Eliminar liga" aria-label="Eliminar liga">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0"/>
+                                </svg>
+                            </button>
+                        </div>
+
+                        <div class="mt-3 pt-2.5 border-t border-parchment-300 flex items-center justify-between text-xs">
+                            <span class="font-bold text-wood-800">
+                                ${totalMatches} ${totalMatches === 1 ? 'partida jugada' : 'partidas jugadas'}
+                            </span>
+
+                            ${hasPlayed ? `
+                                <span class="inline-flex items-center gap-1 font-extrabold text-amber-900 bg-amber-200/80 border border-amber-400 px-2.5 py-0.5 rounded-lg">
+                                    <svg class="w-3.5 h-3.5 text-amber-700" fill="currentColor" viewBox="0 0 24 24">
+                                        <path d="M5 16L3 5l5.5 5L12 4l3.5 6L21 5l-2 11H5zm14 3c0 .6-.4 1-1 1H6c-.6 0-1-.4-1-1v-1h14v1z"/>
+                                    </svg>
+                                    ${escapeHTML(leader.name)}
+                                </span>
+                            ` : `
+                                <span class="text-wood-700/60 italic">Sin partidas</span>
+                            `}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function openLeague(leagueId) {
+            appState.activeLeagueId = leagueId;
+            renderRankingScreen();
+            navigateTo('ranking');
+        }
+
+        function confirmDeleteLeague(leagueId) {
+            const league = appState.leagues.find(l => l.id === leagueId);
+            if (!league) return;
+
+            openConfirmDialog(
+                'Eliminar Liga',
+                `¿Seguro que quieres borrar "${league.name}" y todo su historial?`,
+                () => {
+                    appState.leagues = appState.leagues.filter(l => l.id !== leagueId);
+                    saveToLocalStorage();
+                    renderLeaguesScreen();
+                    showToast('Liga eliminada');
+                }
+            );
+        }
+
+        /* =========================================================================
+           MODAL CREAR NUEVA LIGA + SELECTOR DE COLOR MEEPLE BIG BOX
+           ========================================================================= */
+        function openNewLeagueModal() {
+            document.getElementById('input-league-name').value = '';
+            appState.newLeagueDraft = {
+                playerCount: 4,
+                players: [
+                    { name: '', colorIndex: 0 },
+                    { name: '', colorIndex: 1 },
+                    { name: '', colorIndex: 2 },
+                    { name: '', colorIndex: 3 },
+                    { name: '', colorIndex: 4 },
+                    { name: '', colorIndex: 5 }
+                ]
+            };
+            renderNewLeagueFormPlayers();
+            document.getElementById('modal-new-league').classList.remove('hidden');
+            setTimeout(() => document.getElementById('input-league-name').focus(), 100);
+        }
+
+        function setNewLeaguePlayerCount(count) {
+            syncDraftNamesFromDOM();
+            appState.newLeagueDraft.playerCount = count;
+            renderNewLeagueFormPlayers();
+        }
+
+        function syncDraftNamesFromDOM() {
+            const inputs = document.querySelectorAll('.new-player-name-input');
+            inputs.forEach((input, idx) => {
+                if (appState.newLeagueDraft.players[idx]) {
+                    appState.newLeagueDraft.players[idx].name = input.value;
+                }
+            });
+        }
+
+        function selectDraftPlayerColor(playerIdx, newColorIdx) {
+            syncDraftNamesFromDOM();
+            const count = appState.newLeagueDraft.playerCount;
+            const players = appState.newLeagueDraft.players;
+            const oldColorIdx = players[playerIdx].colorIndex;
+
+            if (oldColorIdx === newColorIdx) return;
+
+            for (let i = 0; i < count; i++) {
+                if (i !== playerIdx && players[i].colorIndex === newColorIdx) {
+                    players[i].colorIndex = oldColorIdx;
+                    break;
+                }
+            }
+
+            players[playerIdx].colorIndex = newColorIdx;
+            renderNewLeagueFormPlayers();
+        }
+
+        function renderNewLeagueFormPlayers() {
+            const count = appState.newLeagueDraft.playerCount;
+
+            document.querySelectorAll('.count-btn').forEach(btn => {
+                const btnCount = parseInt(btn.getAttribute('data-count'), 10);
+                if (btnCount === count) {
+                    btn.className = 'count-btn py-2.5 rounded-xl font-extrabold text-sm border-2 border-wood-800 bg-amber-200 text-wood-900 shadow-xs transition';
+                } else {
+                    btn.className = 'count-btn py-2.5 rounded-xl font-bold text-sm border border-parchment-400 bg-white/90 text-wood-800 hover:bg-parchment-200 transition';
+                }
+            });
+
+            const usedColorsByOther = (currentIdx) => {
+                const used = new Set();
+                for (let i = 0; i < count; i++) {
+                    if (i !== currentIdx) {
+                        used.add(appState.newLeagueDraft.players[i].colorIndex);
+                    }
+                }
+                return used;
+            };
+
+            const container = document.getElementById('new-league-players-inputs');
+            let html = '';
+
+            for (let i = 0; i < count; i++) {
+                const draftPlayer = appState.newLeagueDraft.players[i];
+                const selectedColor = MEEPLE_COLORS[draftPlayer.colorIndex];
+                const occupiedSet = usedColorsByOther(i);
+
+                const colorButtonsHTML = MEEPLE_COLORS.map((c, cIdx) => {
+                    const isSelected = draftPlayer.colorIndex === cIdx;
+                    const isTaken = occupiedSet.has(cIdx);
+
+                    return `
+                        <button type="button" onclick="selectDraftPlayerColor(${i}, ${cIdx})"
+                            title="${c.name}${isTaken ? ' (En uso - intercambiar)' : ''}"
+                            class="btn-press w-9 h-9 rounded-xl flex items-center justify-center transition-all relative ${
+                                isSelected
+                                    ? 'ring-2 ring-wood-900 scale-110 shadow-sm bg-white'
+                                    : isTaken
+                                        ? 'opacity-40 hover:opacity-80 bg-parchment-200/60 border border-parchment-300'
+                                        : 'bg-white/80 hover:bg-white border border-parchment-300'
+                            }">
+                            ${getMeepleSVG(c.hex, 'w-5 h-5', c.stroke)}
+                        </button>
+                    `;
+                }).join('');
+
+                html += `
+                    <div class="parchment-card rounded-2xl p-3 space-y-2.5">
+                        <div class="flex items-center gap-2.5">
+                            <div class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border-2" style="background-color: ${selectedColor.bgLight}; border-color: ${selectedColor.border};">
+                                ${getMeepleSVG(selectedColor.hex, 'w-7 h-7', selectedColor.stroke)}
+                            </div>
+                            <input type="text" required maxlength="18" value="${escapeHTML(draftPlayer.name)}"
+                                placeholder="Nombre Jugador ${i + 1}"
+                                class="new-player-name-input flex-1 px-3.5 py-2 rounded-xl bg-white border border-parchment-400 text-wood-900 font-bold text-sm focus:outline-none focus:border-wood-800">
+                        </div>
+
+                        <div class="flex items-center justify-between pt-0.5 px-0.5">
+                            <span class="text-[11px] font-bold text-wood-700">Color: <strong style="color: ${selectedColor.textDark};">${selectedColor.name}</strong></span>
+                            <div class="flex items-center gap-1.5">
+                                ${colorButtonsHTML}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+
+            container.innerHTML = html;
+        }
+
+        function handleCreateLeague(event) {
+            event.preventDefault();
+            const leagueName = document.getElementById('input-league-name').value.trim();
+            if (!leagueName) return;
+
+            syncDraftNamesFromDOM();
+            const count = appState.newLeagueDraft.playerCount;
+            const players = [];
+
+            for (let i = 0; i < count; i++) {
+                const draftP = appState.newLeagueDraft.players[i];
+                const pName = (draftP.name || '').trim() || `Jugador ${i + 1}`;
+                players.push({
+                    id: `p_${Date.now()}_${i}`,
+                    name: pName,
+                    colorIndex: draftP.colorIndex,
+                    wins: 0,
+                    played: 0,
+                    totalPoints: 0
+                });
+            }
+
+            const newLeague = {
+                id: `league_${Date.now()}`,
+                name: leagueName,
+                createdAt: new Date().toISOString(),
+                players: players,
+                history: []
+            };
+
+            appState.leagues.unshift(newLeague);
+            saveToLocalStorage();
+            closeModal('modal-new-league');
+            showToast(`Liga "${leagueName}" guardada`);
+
+            renderLeaguesScreen();
+            navigateTo('leagues');
+        }
+
+        /* =========================================================================
+           PANTALLA 2: RANKING DE LA LIGA
+           ========================================================================= */
+        function getActiveLeague() {
+            return appState.leagues.find(l => l.id === appState.activeLeagueId);
+        }
+
+        function renderRankingScreen() {
+            const league = getActiveLeague();
+            if (!league) {
+                navigateTo('leagues');
+                return;
+            }
+
+            document.getElementById('ranking-league-title').textContent = league.name;
+            document.getElementById('ranking-history-count').textContent = league.history ? league.history.length : 0;
+
+            const sortedPlayers = getSortedPlayers(league);
+            const container = document.getElementById('ranking-players-list');
+
+            container.innerHTML = sortedPlayers.map((player, index) => {
+                const color = MEEPLE_COLORS[player.colorIndex % MEEPLE_COLORS.length];
+                const rankNumber = index + 1;
+                const isChampion = index === 0 && (player.wins > 0 || player.totalPoints > 0);
+
+                return `
+                    <div class="parchment-card rounded-2xl px-3 py-2.5 flex items-center justify-between gap-2 transition-all">
+                        <div class="flex items-center gap-2.5 min-w-0 flex-1">
+                            ${getShieldBadgeSVG(rankNumber)}
+
+                            <div class="w-10 h-10 rounded-lg flex items-center justify-center shrink-0" style="background-color: ${color.bgLight};">
+                                ${getMeepleSVG(color.hex, 'w-8 h-8', color.stroke, isChampion)}
+                            </div>
+
+                            <span class="font-bold text-base sm:text-lg text-wood-900 truncate">
+                                ${escapeHTML(player.name)}
+                            </span>
+                        </div>
+
+                        <div class="flex items-center gap-3 shrink-0">
+                            <div class="w-14 text-center">
+                                <span class="text-xl font-extrabold text-wood-900">${player.wins}</span>
+                            </div>
+                            <div class="w-16 text-center">
+                                <span class="text-xl font-extrabold text-wood-900">${player.totalPoints}</span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        /* =========================================================================
+           PANTALLA 3: MARCADOR DE PARTIDA EN CURSO
+           ========================================================================= */
+        function startNewMatch() {
+            const league = getActiveLeague();
+            if (!league) return;
+
+            appState.currentMatchScores = {};
+            league.players.forEach(p => {
+                appState.currentMatchScores[p.id] = 0;
+            });
+
+            document.getElementById('match-league-title').textContent = league.name;
+            renderMatchScreen();
+            navigateTo('match');
+        }
+
+        function renderMatchScreen() {
+            const league = getActiveLeague();
+            if (!league) return;
+
+            const container = document.getElementById('match-players-list');
+
+            container.innerHTML = league.players.map(player => {
+                const color = MEEPLE_COLORS[player.colorIndex % MEEPLE_COLORS.length];
+                const currentScore = appState.currentMatchScores[player.id] || 0;
+
+                return `
+                    <div onclick="openKeypad('${player.id}')" class="btn-press cursor-pointer parchment-card rounded-2xl p-3.5 flex items-center justify-between gap-3 transition-all" style="border-color: ${color.border};">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <div class="w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 border" style="background-color: ${color.bgLight}; border-color: ${color.border};">
+                                ${getMeepleSVG(color.hex, 'w-9 h-9', color.stroke)}
+                            </div>
+                            <div class="min-w-0">
+                                <h3 class="font-bold text-lg text-wood-900 truncate">${escapeHTML(player.name)}</h3>
+                                <span class="text-xs font-bold" style="color: ${color.textDark};">${color.name}</span>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center gap-3 shrink-0">
+                            <span class="text-3xl font-extrabold text-wood-900 tracking-tight">${currentScore}</span>
+
+                            <button type="button" class="w-11 h-11 rounded-xl text-white font-bold flex items-center justify-center shadow-sm border border-black/20" style="background-color: ${color.hex};" aria-label="Anotar puntos a ${escapeHTML(player.name)}">
+                                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.8" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function attemptCancelMatch() {
+            const hasPoints = Object.values(appState.currentMatchScores).some(score => score !== 0);
+            if (!hasPoints) {
+                navigateTo('ranking');
+                return;
+            }
+
+            openConfirmDialog(
+                '¿Cancelar partida?',
+                'Hay puntos anotados en esta partida que no se han guardado. Si sales ahora se perderán.',
+                () => {
+                    navigateTo('ranking');
+                }
+            );
+        }
+
+        /* =========================================================================
+           TECLADO NUMÉRICO MODAL (KEYPAD)
+           ========================================================================= */
+        function openKeypad(playerId) {
+            const league = getActiveLeague();
+            if (!league) return;
+
+            const player = league.players.find(p => p.id === playerId);
+            if (!player) return;
+
+            const color = MEEPLE_COLORS[player.colorIndex % MEEPLE_COLORS.length];
+
+            appState.keypad = {
+                playerId: playerId,
+                rawDigits: '',
+                isNegative: false
+            };
+
+            const header = document.getElementById('keypad-header');
+            header.style.backgroundColor = color.hex;
+            document.getElementById('keypad-meeple-badge').innerHTML = getMeepleSVG('#ffffff', 'w-6 h-6', '#1f2937');
+            document.getElementById('keypad-player-name').textContent = player.name;
+            document.getElementById('keypad-current-score').textContent = appState.currentMatchScores[playerId] || 0;
+
+            updateKeypadUI();
+            document.getElementById('modal-keypad').classList.remove('hidden');
+        }
+
+        function pressKeypadDigit(digit) {
+            if (appState.keypad.rawDigits.length >= 3) return;
+            if (appState.keypad.rawDigits === '0') {
+                appState.keypad.rawDigits = digit;
+            } else {
+                appState.keypad.rawDigits += digit;
+            }
+            updateKeypadUI();
+        }
+
+        function quickAddKeypad(amount) {
+            const currentVal = parseInt(appState.keypad.rawDigits || '0', 10);
+            const nextVal = Math.min(999, currentVal + amount);
+            appState.keypad.rawDigits = String(nextVal);
+            updateKeypadUI();
+        }
+
+        function backspaceKeypad() {
+            appState.keypad.rawDigits = appState.keypad.rawDigits.slice(0, -1);
+            updateKeypadUI();
+        }
+
+        function clearKeypadAll() {
+            appState.keypad.rawDigits = '';
+            updateKeypadUI();
+        }
+
+        function toggleKeypadSign() {
+            appState.keypad.isNegative = !appState.keypad.isNegative;
+            updateKeypadUI();
+        }
+
+        function updateKeypadUI() {
+            const val = appState.keypad.rawDigits === '' ? '0' : appState.keypad.rawDigits;
+            const isNeg = appState.keypad.isNegative;
+
+            document.getElementById('keypad-display-value').textContent = val;
+
+            const signBtn = document.getElementById('keypad-sign-btn');
+            const signIcon = document.getElementById('keypad-sign-icon');
+            const signLabel = document.getElementById('keypad-sign-label');
+            const displaySign = document.getElementById('keypad-display-sign');
+
+            if (isNeg) {
+                signBtn.className = 'btn-press px-3.5 py-2.5 rounded-xl font-extrabold text-sm bg-rose-100 text-rose-900 border border-rose-400 flex items-center gap-1 transition';
+                signIcon.textContent = '−';
+                signLabel.textContent = 'Restar';
+                displaySign.textContent = '−';
+                displaySign.className = 'text-3xl font-extrabold text-rose-700 mr-0.5';
+            } else {
+                signBtn.className = 'btn-press px-3.5 py-2.5 rounded-xl font-extrabold text-sm bg-emerald-100 text-emerald-900 border border-emerald-400 flex items-center gap-1 transition';
+                signIcon.textContent = '+';
+                signLabel.textContent = 'Sumar';
+                displaySign.textContent = '+';
+                displaySign.className = 'text-3xl font-extrabold text-emerald-700 mr-0.5';
+            }
+        }
+
+        function confirmKeypadPoints() {
+            const { playerId, rawDigits, isNegative } = appState.keypad;
+            const amount = parseInt(rawDigits || '0', 10);
+
+            if (playerId && amount > 0) {
+                const delta = isNegative ? -amount : amount;
+                const current = appState.currentMatchScores[playerId] || 0;
+                appState.currentMatchScores[playerId] = Math.max(0, current + delta);
+                renderMatchScreen();
+            }
+
+            closeModal('modal-keypad');
+        }
+
+        /* =========================================================================
+           GUARDAR PARTIDA Y ACTUALIZAR RANKING DE LA LIGA
+           ========================================================================= */
+        function openSaveMatchModal() {
+            const league = getActiveLeague();
+            if (!league) return;
+
+            const scoresArray = league.players.map(p => ({
+                player: p,
+                points: appState.currentMatchScores[p.id] || 0
+            }));
+
+            const maxScore = Math.max(...scoresArray.map(s => s.points));
+            scoresArray.sort((a, b) => b.points - a.points);
+
+            const summaryContainer = document.getElementById('save-match-summary');
+            summaryContainer.innerHTML = scoresArray.map(item => {
+                const color = MEEPLE_COLORS[item.player.colorIndex % MEEPLE_COLORS.length];
+                const isWinner = item.points === maxScore && maxScore > 0;
+
+                return `
+                    <div class="px-4 py-3 flex items-center justify-between ${isWinner ? 'bg-amber-100/70' : ''}">
+                        <div class="flex items-center gap-2.5">
+                            ${getMeepleSVG(color.hex, 'w-5 h-5', color.stroke, isWinner)}
+                            <span class="font-bold text-wood-900">${escapeHTML(item.player.name)}</span>
+                            ${isWinner ? `
+                                <span class="inline-flex items-center gap-1 text-[10px] font-extrabold uppercase bg-amber-400 text-wood-900 border border-amber-600 px-2 py-0.5 rounded-full">
+                                    Ganador
+                                </span>
+                            ` : ''}
+                        </div>
+                        <span class="font-extrabold text-lg text-wood-900">${item.points}</span>
+                    </div>
+                `;
+            }).join('');
+
+            document.getElementById('modal-save-match').classList.remove('hidden');
+        }
+
+        function confirmAndSaveMatch() {
+            const league = getActiveLeague();
+            if (!league) return;
+
+            const scoresMap = appState.currentMatchScores;
+            const allScores = league.players.map(p => scoresMap[p.id] || 0);
+            const maxScore = Math.max(...allScores);
+
+            const historyScores = [];
+
+            league.players.forEach(player => {
+                const pts = scoresMap[player.id] || 0;
+                const isWinner = pts === maxScore && maxScore > 0;
+
+                player.played += 1;
+                player.totalPoints += pts;
+                if (isWinner) {
+                    player.wins += 1;
+                }
+
+                historyScores.push({
+                    playerId: player.id,
+                    name: player.name,
+                    points: pts,
+                    isWinner: isWinner
+                });
+            });
+
+            historyScores.sort((a, b) => b.points - a.points);
+
+            if (!league.history) {
+                league.history = [];
+            }
+
+            league.history.unshift({
+                id: `match_${Date.now()}`,
+                date: new Date().toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }),
+                scores: historyScores
+            });
+
+            saveToLocalStorage();
+            closeModal('modal-save-match');
+            showToast('¡Partida guardada!');
+
+            renderRankingScreen();
+            navigateTo('ranking');
+        }
+
+        /* =========================================================================
+           MODAL DE HISTORIAL DE PARTIDAS
+           ========================================================================= */
+        function openHistoryModal() {
+            const league = getActiveLeague();
+            if (!league) return;
+
+            document.getElementById('history-modal-subtitle').textContent = league.name;
+            const container = document.getElementById('history-list-container');
+            const history = league.history || [];
+
+            if (history.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-8 text-sm font-medium text-wood-800/75">
+                        Todavía no se ha guardado ninguna partida en esta liga.
+                    </div>
+                `;
+            } else {
+                container.innerHTML = history.map((match, idx) => {
+                    const matchNumber = history.length - idx;
+                    return `
+                        <div class="parchment-card rounded-2xl p-3.5 space-y-2">
+                            <div class="flex items-center justify-between text-xs border-b border-parchment-300 pb-2">
+                                <span class="font-display font-bold text-wood-900">Partida #${matchNumber}</span>
+                                <span class="text-wood-700/75">${escapeHTML(match.date)}</span>
+                            </div>
+                            <div class="space-y-1.5">
+                                ${match.scores.map(s => `
+                                    <div class="flex items-center justify-between text-sm">
+                                        <span class="font-semibold ${s.isWinner ? 'text-amber-900 font-extrabold' : 'text-wood-800'}">
+                                            ${s.isWinner ? '👑 ' : ''}${escapeHTML(s.name)}
+                                        </span>
+                                        <span class="font-extrabold text-wood-900">${s.points}</span>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            document.getElementById('modal-history').classList.remove('hidden');
+        }
+
+        /* =========================================================================
+           UTILIDADES DE MODALES, DIÁLOGOS Y SEGURIDAD
+           ========================================================================= */
+        function closeModal(modalId) {
+            document.getElementById(modalId).classList.add('hidden');
+        }
+
+        function openConfirmDialog(title, message, onConfirmCallback) {
+            document.getElementById('confirm-dialog-title').textContent = title;
+            document.getElementById('confirm-dialog-message').textContent = message;
+
+            const actionBtn = document.getElementById('confirm-dialog-action-btn');
+            const newBtn = actionBtn.cloneNode(true);
+            actionBtn.parentNode.replaceChild(newBtn, actionBtn);
+
+            newBtn.addEventListener('click', () => {
+                closeModal('modal-confirm-dialog');
+                onConfirmCallback();
+            });
+
+            document.getElementById('modal-confirm-dialog').classList.remove('hidden');
+        }
+
+        let toastTimeout = null;
+        function showToast(text) {
+            const toast = document.getElementById('toast-notification');
+            document.getElementById('toast-text').textContent = text;
+
+            toast.classList.remove('opacity-0', '-translate-y-2');
+            toast.classList.add('opacity-100', 'translate-y-0');
+
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.remove('opacity-100', 'translate-y-0');
+                toast.classList.add('opacity-0', '-translate-y-2');
+            }, 2400);
+        }
+
+        function escapeHTML(str) {
+            if (!str) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        window.addEventListener('DOMContentLoaded', initApp);
+    </script>
+</body>
+</html>

@@ -4,7 +4,7 @@
   "description": "Marcador y clasificación de ligas de Carcassonne",
   "start_url": "./index.html",
   "scope": "./",
-  "display": "standalone",
+  "display": "fullscreen",
   "orientation": "portrait",
   "background_color": "#0f2237",
   "theme_color": "#123a5e",
